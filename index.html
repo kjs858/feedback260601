@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>F/B 수기입력 | HD현대중공업 전기생산부</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  :root {
+    --hhi-navy: #003087;
+    --hhi-blue: #0057b8;
+    --hhi-sky: #00aaff;
+    --hhi-orange: #ff6b00;
+    --hhi-steel: #2a3f5f;
+    --bg-dark: #0a1628;
+    --bg-card: #0f2040;
+    --bg-input: #162a4a;
+    --border: #1e3a6a;
+    --border-active: #0057b8;
+    --text-primary: #e8f0fe;
+    --text-secondary: #7fa8d4;
+    --text-label: #4d8fcc;
+    --success: #00c896;
+    --warning: #ffb800;
+    --danger: #ff4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── 배경 효과 ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,87,184,0.25) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 90% 80%, rgba(0,170,255,0.08) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── 헤더 ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,22,40,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+  }
+  .header-inner {
+    display: flex; align-items: center; gap: 12px;
+    height: 56px; max-width: 640px; margin: 0 auto;
+  }
+  .logo-badge {
+    background: var(--hhi-blue);
+    color: #fff; font-weight: 900; font-size: 11px;
+    padding: 4px 8px; border-radius: 4px; letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .header-title {
+    flex: 1;
+    font-size: 14px; font-weight: 700; color: var(--text-primary);
+    line-height: 1.2;
+  }
+  .header-subtitle {
+    font-size: 10px; font-weight: 300; color: var(--text-secondary); margin-top: 1px;
+  }
+  .step-indicator {
+    display: flex; gap: 4px; flex-shrink: 0;
+  }
+  .step-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s, transform 0.3s;
+  }
+  .step-dot.active { background: var(--hhi-sky); transform: scale(1.4); }
+  .step-dot.done { background: var(--success); }
+
+  /* ── 메인 ── */
+  main {
+    position: relative; z-index: 1;
+    max-width: 640px; margin: 0 auto;
+    padding: 16px 16px 120px;
+  }
+
+  /* ── 섹션 카드 ── */
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 12px;
+    transition: border-color 0.3s;
+  }
+  .section-card.focused { border-color: var(--border-active); }
+
+  .section-label {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    color: var(--text-label); text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .section-label::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: var(--hhi-blue); border-radius: 2px;
+  }
+
+  /* ── 입력 필드 ── */
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .field-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500; color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .field-label .required {
+    color: var(--hhi-orange); font-size: 14px; line-height: 1;
+  }
+
+  .field input[type="text"],
+  .field input[type="date"],
+  .field textarea {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 15px;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+    -webkit-appearance: none;
+  }
+  .field input:focus,
+  .field textarea:focus {
+    border-color: var(--hhi-sky);
+    background: #1a3155;
+    box-shadow: 0 0 0 3px rgba(0,170,255,0.12);
+  }
+  .field input::placeholder,
+  .field textarea::placeholder { color: #3a5a80; }
+  .field input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.6) sepia(1) hue-rotate(180deg); cursor: pointer;
+  }
+  .field textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+  /* ── 인라인 그룹 ── */
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field { flex: 1; margin-bottom: 0; }
+
+  /* ── 라디오 토글 (현장조치 여부) ── */
+  .toggle-group {
+    display: flex; gap: 8px;
+  }
+  .toggle-btn {
+    flex: 1;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-secondary);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px; font-weight: 500;
+    padding: 12px 8px;
+    text-align: center; cursor: pointer;
+    transition: all 0.25s;
+    -webkit-appearance: none;
+  }
+  .toggle-btn:active { transform: scale(0.97); }
+  .toggle-btn.selected-완 {
+    background: rgba(0,200,150,0.15);
+    border-color: var(--success);
+    color: var(--success);
+    box-shadow: 0 0 12px rgba(0,200,150,0.2);
+  }
+  .toggle-btn.selected-예정 {
+    background: rgba(255,184,0,0.12);
+    border-color: var(--warning);
+    color: var(--warning);
+    box-shadow: 0 0 12px rgba(255,184,0,0.15);
+  }
+
+  /* ── 날짜 조치일 (조치 예정일 조건부 표시) ── */
+  .field-date-wrap { overflow: hidden; transition: max-height 0.35s ease, opacity 0.35s ease; }
+  .field-date-wrap.hidden { max-height: 0; opacity: 0; pointer-events: none; }
+  .field-date-wrap.visible { max-height: 120px; opacity: 1; }
+
+  /* ── 파일 첨부 ── */
+  .file-upload-area {
+    background: var(--bg-input);
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+  }
+  .file-upload-area:active { border-color: var(--hhi-sky); background: #1a3155; }
+  .file-upload-area input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .file-upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .file-upload-text { font-size: 13px; color: var(--text-secondary); }
+  .file-upload-sub { font-size: 11px; color: #3a5a80; margin-top: 4px; }
+
+  .file-preview-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .file-item {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(0,87,184,0.12);
+    border: 1px solid rgba(0,87,184,0.3);
+    border-radius: 8px; padding: 8px 12px;
+  }
+  .file-item-thumb {
+    width: 36px; height: 36px; border-radius: 6px;
+    object-fit: cover; flex-shrink: 0;
+    background: var(--bg-input);
+  }
+  .file-item-name {
+    flex: 1; font-size: 12px; color: var(--text-primary);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .file-item-size { font-size: 11px; color: var(--text-secondary); flex-shrink: 0; }
+  .file-item-del {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(255,68,68,0.2); border: none; color: var(--danger);
+    font-size: 14px; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── 하단 버튼 영역 ── */
+  .bottom-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+    background: rgba(10,22,40,0.95);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .bottom-inner { max-width: 640px; margin: 0 auto; }
+
+  .btn-generate {
+    width: 100%;
+    background: linear-gradient(135deg, var(--hhi-blue), var(--hhi-sky));
+    border: none; border-radius: 14px;
+    color: #fff; font-family: 'Noto Sans KR', sans-serif;
+    font-size: 16px; font-weight: 700;
+    padding: 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(0,87,184,0.4);
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-generate:active { transform: scale(0.98); box-shadow: 0 2px 10px rgba(0,87,184,0.3); }
+  .btn-icon { font-size: 20px; }
+
+  /* ── 날짜 자동표시 뱃지 ── */
+  .auto-badge {
+    font-size: 10px; background: rgba(0,170,255,0.15);
+    color: var(--hhi-sky); border-radius: 4px;
+    padding: 2px 6px; margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── 결과 모달 ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(5,12,24,0.85);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal-sheet {
+    width: 100%; max-width: 640px; margin: 0 auto;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 24px 24px 0 0;
+    padding: 8px 20px 40px;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(.32,1.08,.58,1);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+  .modal-handle {
+    width: 40px; height: 4px; border-radius: 2px;
+    background: var(--border); margin: 12px auto 20px;
+  }
+  .modal-title {
+    font-size: 16px; font-weight: 700; color: var(--text-primary);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .modal-title .kakao-mark {
+    background: #FEE500; color: #3A1D00;
+    font-size: 11px; font-weight: 800; border-radius: 6px;
+    padding: 3px 8px;
+  }
+
+  /* ── 메시지 미리보기 박스 ── */
+  .msg-box {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 13px; line-height: 1.8;
+    color: #d4d8f0;
+    white-space: pre-wrap; word-break: break-all;
+    font-family: 'Noto Sans KR', sans-serif;
+    margin-bottom: 16px;
+    max-height: 300px; overflow-y: auto;
+  }
+
+  .modal-actions { display: flex; gap: 10px; }
+  .btn-copy {
+    flex: 1; padding: 14px;
+    background: var(--bg-input); border: 1.5px solid var(--border);
+    border-radius: 12px; color: var(--text-primary);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-copy:active { background: #1e3a6a; }
+  .btn-kakao {
+    flex: 2; padding: 14px;
+    background: #FEE500; border: none; border-radius: 12px;
+    color: #3A1D00; font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px; font-weight: 900; cursor: pointer;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-kakao:active { filter: brightness(0.92); }
+
+  /* ── 토스트 ── */
+  .toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    background: var(--success); color: #fff;
+    font-size: 13px; font-weight: 700;
+    padding: 10px 20px; border-radius: 30px;
+    opacity: 0; pointer-events: none; z-index: 999;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── 유효성 표시 ── */
+  .field input.error, .field textarea.error {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(255,68,68,0.1);
+  }
+  .error-msg { font-size: 11px; color: var(--danger); margin-top: 4px; display: none; }
+  .field.has-error .error-msg { display: block; }
+
+  /* ── 진행률 바 ── */
+  .progress-wrap {
+    height: 3px; background: var(--border);
+    border-radius: 2px; margin-bottom: 16px; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--hhi-blue), var(--hhi-sky));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+</style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<header>
+  <div class="header-inner">
+    <div class="logo-badge">HD HHI</div>
+    <div class="header-title">
+      F/B 수기입력
+      <div class="header-subtitle">선실생산부 · 전기생산관리</div>
+    </div>
+    <div class="step-indicator">
+      <div class="step-dot active" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+      <div class="step-dot" id="dot3"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 진행률 -->
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- 1. 선박·블록 정보 -->
+  <div class="section-card" id="card1">
+    <div class="section-label">선박 · 블록 정보</div>
+    <div class="field-row">
+      <div class="field" id="f-hoson">
+        <div class="field-label">호선 <span class="required">*</span></div>
+        <input type="text" id="hoson" placeholder="예) 3001" maxlength="10"
+               inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+        <div class="error-msg">호선을 입력해주세요</div>
+      </div>
+      <div class="field" id="f-block">
+        <div class="field-label">블록명 <span class="required">*</span></div>
+        <input type="text" id="block" placeholder="예) D123" maxlength="10"
+               autocomplete="off" style="text-transform:uppercase">
+        <div class="error-msg">블록명을 입력해주세요</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 현장조치 -->
+  <div class="section-card" id="card2">
+    <div class="section-label">현장 조치 사항</div>
+    <div class="field" id="f-jochi">
+      <div class="field-label">현장조치 여부 <span class="required">*</span></div>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="btn-wan" onclick="selectJochi('완')">✅ 조치완</button>
+        <button class="toggle-btn" id="btn-yejung" onclick="selectJochi('예정')">⏳ 조치예정</button>
+      </div>
+      <div class="error-msg" id="jochi-err">현장조치 여부를 선택해주세요</div>
+    </div>
+
+    <div class="field-date-wrap hidden" id="dateWrap">
+      <div class="field" id="f-jochiDate">
+        <div class="field-label">
+          현장조치일 <span class="required">*</span>
+          <span class="auto-badge" id="dateLabel">날짜 선택</span>
+        </div>
+        <input type="date" id="jochiDate" onchange="updateDateLabel()">
+        <div class="error-msg">현장조치일을 입력해주세요</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 요청 내용 -->
+  <div class="section-card" id="card3">
+    <div class="section-label">요청 내용</div>
+    <div class="field" id="f-title">
+      <div class="field-label">제목 <span class="required">*</span></div>
+      <input type="text" id="fbTitle" placeholder="피드백 제목을 간략히 입력" maxlength="50"
+             autocomplete="off">
+      <div class="error-msg">제목을 입력해주세요</div>
+    </div>
+    <div class="field" id="f-request">
+      <div class="field-label">요청내용 <span class="required">*</span></div>
+      <textarea id="request" placeholder="설계에 요청할 사항을 구체적으로 입력해주세요&#10;(문제점, 요구사항, 관련 도면 번호 등)" rows="4"></textarea>
+      <div class="error-msg">요청내용을 입력해주세요</div>
+    </div>
+    <div class="field">
+      <div class="field-label">상세내용</div>
+      <textarea id="detail" placeholder="추가 설명 (선택입력)&#10;치수, 규격, 참고사항 등" rows="3"></textarea>
+    </div>
+  </div>
+
+  <!-- 4. 첨부파일 -->
+  <div class="section-card" id="card4">
+    <div class="section-label">첨부 파일 · 사진</div>
+    <div class="field">
+      <div class="file-upload-area" id="uploadArea">
+        <input type="file" id="fileInput" multiple accept="image/*,application/pdf,.dwg,.dxf"
+               onchange="handleFiles(this.files)" capture="environment">
+        <div class="file-upload-icon">📷</div>
+        <div class="file-upload-text">사진 또는 파일 추가</div>
+        <div class="file-upload-sub">카메라 촬영 / 갤러리 선택 / PDF</div>
+      </div>
+      <div class="file-preview-list" id="filePreview"></div>
+    </div>
+  </div>
+
+  <!-- 작성일 (자동) -->
+  <div style="text-align:right; font-size:11px; color:var(--text-secondary); margin-top:4px; font-family:'JetBrains Mono',monospace;" id="autoDate"></div>
+</main>
+
+<!-- 하단 버튼 -->
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <button class="btn-generate" onclick="generateMessage()">
+      <span class="btn-icon">💬</span>
+      카카오톡 메시지 생성
+    </button>
+  </div>
+</div>
+
+<!-- 결과 모달 -->
+<div class="modal-overlay" id="resultModal" onclick="closeModalOutside(event)">
+  <div class="modal-sheet" id="modalSheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">
+      <span class="kakao-mark">KakaoTalk</span>
+      메시지 미리보기
+    </div>
+    <div class="msg-box" id="msgPreview"></div>
+
+    <!-- 첨부파일 안내 -->
+    <div id="fileGuide" style="display:none;
+      background:rgba(255,184,0,0.08); border:1px solid rgba(255,184,0,0.3);
+      border-radius:10px; padding:12px; margin-bottom:14px;
+      font-size:12px; color:#ffb800; line-height:1.6;">
+      📎 <strong>첨부파일 안내</strong><br>
+      아래 파일을 카카오톡 채팅방에 직접 첨부해 주세요:<br>
+      <span id="fileNameList" style="font-weight:500;"></span>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-copy" onclick="copyMessage()">📋 복사</button>
+      <button class="btn-kakao" onclick="openKakao()">
+        <span>💬</span> 카카오톡 전송
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── 초기화 ──
+  let jochiStatus = '';
+  let attachedFiles = [];
+  let generatedMsg = '';
+
+  // 오늘 날짜 표시
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const dd = String(today.getDate()).padStart(2,'0');
+  document.getElementById('autoDate').textContent = `작성일 : ${yyyy}.${mm}.${dd}`;
+
+  // 조치일 min 설정
+  document.getElementById('jochiDate').min = `${yyyy}-${mm}-${dd}`;
+
+  // ── 현장조치 선택 ──
+  function selectJochi(type) {
+    jochiStatus = type;
+    const btnWan = document.getElementById('btn-wan');
+    const btnYejung = document.getElementById('btn-yejung');
+    const dateWrap = document.getElementById('dateWrap');
+    const jErr = document.getElementById('jochi-err');
+
+    btnWan.className = 'toggle-btn' + (type==='완' ? ' selected-완' : '');
+    btnYejung.className = 'toggle-btn' + (type==='예정' ? ' selected-예정' : '');
+    jErr.style.display = 'none';
+
+    if (type === '완' || type === '예정') {
+      dateWrap.className = 'field-date-wrap visible';
+      const label = document.getElementById('jochiDate').parentElement
+                             .querySelector('.field-label');
+      document.getElementById('dateLabel').textContent =
+        type === '완' ? '조치 완료일' : '조치 예정일';
+    } else {
+      dateWrap.className = 'field-date-wrap hidden';
+    }
+    updateProgress();
+  }
+
+  // ── 날짜 레이블 업데이트 ──
+  function updateDateLabel() {
+    const val = document.getElementById('jochiDate').value;
+    if (!val) return;
+    const [y,m,d] = val.split('-');
+    document.getElementById('dateLabel').textContent = `${y}.${m}.${d}`;
+  }
+
+  // ── 파일 처리 ──
+  function handleFiles(files) {
+    Array.from(files).forEach(file => {
+      if (attachedFiles.find(f => f.name === file.name)) return;
+      attachedFiles.push(file);
+    });
+    renderFilePreview();
+    updateProgress();
+  }
+
+  function renderFilePreview() {
+    const list = document.getElementById('filePreview');
+    list.innerHTML = '';
+    attachedFiles.forEach((file, idx) => {
+      const item = document.createElement('div');
+      item.className = 'file-item';
+
+      const isImage = file.type.startsWith('image/');
+      if (isImage) {
+        const img = document.createElement('img');
+        img.className = 'file-item-thumb';
+        const url = URL.createObjectURL(file);
+        img.src = url;
+        item.appendChild(img);
+      } else {
+        const icon = document.createElement('div');
+        icon.className = 'file-item-thumb';
+        icon.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:18px;';
+        icon.textContent = '📄';
+        item.appendChild(icon);
+      }
+
+      const name = document.createElement('div');
+      name.className = 'file-item-name';
+      name.textContent = file.name;
+      item.appendChild(name);
+
+      const size = document.createElement('div');
+      size.className = 'file-item-size';
+      size.textContent = formatSize(file.size);
+      item.appendChild(size);
+
+      const del = document.createElement('button');
+      del.className = 'file-item-del';
+      del.textContent = '×';
+      del.onclick = () => { attachedFiles.splice(idx,1); renderFilePreview(); updateProgress(); };
+      item.appendChild(del);
+
+      list.appendChild(item);
+    });
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + 'B';
+    if (bytes < 1048576) return (bytes/1024).toFixed(1) + 'KB';
+    return (bytes/1048576).toFixed(1) + 'MB';
+  }
+
+  // ── 진행률 ──
+  function updateProgress() {
+    const fields = [
+      document.getElementById('hoson').value.trim(),
+      document.getElementById('block').value.trim(),
+      jochiStatus,
+      document.getElementById('fbTitle').value.trim(),
+      document.getElementById('request').value.trim(),
+    ];
+    const filled = fields.filter(Boolean).length;
+    const pct = (filled / fields.length) * 100;
+    document.getElementById('progressBar').style.width = pct + '%';
+
+    // 스텝 닷
+    const dots = [document.getElementById('dot1'), document.getElementById('dot2'), document.getElementById('dot3')];
+    dots.forEach((d,i) => {
+      d.className = 'step-dot' + (i < Math.floor(filled/2) ? ' done' : (i === Math.floor(filled/2) ? ' active' : ''));
+    });
+  }
+
+  // 실시간 진행률 이벤트
+  ['hoson','block','fbTitle','request','detail'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateProgress);
+  });
+
+  // ── 유효성 검사 ──
+  function validate() {
+    let ok = true;
+    const checks = [
+      { id: 'hoson',    fid: 'f-hoson',   msg: '호선을 입력해주세요' },
+      { id: 'block',    fid: 'f-block',   msg: '블록명을 입력해주세요' },
+      { id: 'fbTitle',  fid: 'f-title',   msg: '제목을 입력해주세요' },
+      { id: 'request',  fid: 'f-request', msg: '요청내용을 입력해주세요' },
+    ];
+    checks.forEach(c => {
+      const el = document.getElementById(c.id);
+      const field = document.getElementById(c.fid);
+      if (!el.value.trim()) {
+        el.classList.add('error');
+        field.classList.add('has-error');
+        ok = false;
+      } else {
+        el.classList.remove('error');
+        field.classList.remove('has-error');
+      }
+    });
+
+    if (!jochiStatus) {
+      document.getElementById('jochi-err').style.display = 'block';
+      ok = false;
+    }
+
+    if (jochiStatus && !document.getElementById('jochiDate').value) {
+      const jf = document.getElementById('f-jochiDate');
+      document.getElementById('jochiDate').classList.add('error');
+      jf.classList.add('has-error');
+      ok = false;
+    } else {
+      const jd = document.getElementById('jochiDate');
+      if (jd) { jd.classList.remove('error'); }
+      const jf = document.getElementById('f-jochiDate');
+      if (jf) jf.classList.remove('has-error');
+    }
+
+    return ok;
+  }
+
+  // ── 메시지 생성 ──
+  function generateMessage() {
+    if (!validate()) {
+      showToast('❗ 필수 항목을 확인해주세요', '#ff4444');
+      return;
+    }
+
+    const hoson = document.getElementById('hoson').value.trim();
+    const block = document.getElementById('block').value.trim().toUpperCase();
+    const jDate = document.getElementById('jochiDate').value;
+    const [jy,jm,jd] = jDate ? jDate.split('-') : ['','',''];
+    const jochiDateStr = jDate ? `${jy}.${jm}.${jd}` : '';
+    const title = document.getElementById('fbTitle').value.trim();
+    const req = document.getElementById('request').value.trim();
+    const detail = document.getElementById('detail').value.trim();
+    const fileNames = attachedFiles.map(f => f.name).join(', ');
+
+    const jochiLine = jochiStatus === '완'
+      ? `✅ 현장조치 : 조치완 (${jochiDateStr})`
+      : `⏳ 현장조치 : 조치예정 (${jochiDateStr})`;
+
+    generatedMsg =
+`📋 [F/B 수기입력] 전기생산부
+${'─'.repeat(26)}
+🚢 호선 : ${hoson}
+🔲 블록명 : ${block}
+${jochiLine}
+${'─'.repeat(26)}
+📌 제목
+${title}
+${'─'.repeat(26)}
+📝 요청내용
+${req}${detail ? '\n\n💡 상세내용\n' + detail : ''}
+${'─'.repeat(26)}
+📅 작성일 : ${yyyy}.${mm}.${dd}
+⚡ HD현대중공업 전기생산부`;
+
+    document.getElementById('msgPreview').textContent = generatedMsg;
+
+    const fileGuide = document.getElementById('fileGuide');
+    if (attachedFiles.length > 0) {
+      fileGuide.style.display = 'block';
+      document.getElementById('fileNameList').textContent = fileNames;
+    } else {
+      fileGuide.style.display = 'none';
+    }
+
+    document.getElementById('resultModal').classList.add('open');
+  }
+
+  // ── 모달 닫기 ──
+  function closeModalOutside(e) {
+    if (e.target === document.getElementById('resultModal')) {
+      document.getElementById('resultModal').classList.remove('open');
+    }
+  }
+
+  // ── 복사 ──
+  function copyMessage() {
+    navigator.clipboard.writeText(generatedMsg)
+      .then(() => showToast('✅ 클립보드에 복사됐습니다'))
+      .catch(() => {
+        // 폴백: textarea 복사
+        const ta = document.createElement('textarea');
+        ta.value = generatedMsg;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('✅ 복사됐습니다');
+      });
+  }
+
+  // ── 카카오톡 열기 ──
+  function openKakao() {
+    copyMessage();
+    setTimeout(() => {
+      // kakaolink scheme 시도, 실패 시 앱 실행
+      const kakaoUrl = 'kakaolink://send?text=' + encodeURIComponent(generatedMsg);
+      window.location.href = kakaoUrl;
+      // 500ms 후 앱 실행 안되면 일반 열기
+      setTimeout(() => {
+        window.open('https://www.kakaotalk.com', '_blank');
+      }, 500);
+    }, 300);
+    showToast('💬 카카오톡을 열고 채팅방에 붙여넣기 하세요');
+  }
+
+  // ── 토스트 ──
+  function showToast(msg, color) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = color || 'var(--success)';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ── 드래그 앤 드롭 ──
+  const ua = document.getElementById('uploadArea');
+  ua.addEventListener('dragover', e => { e.preventDefault(); ua.style.borderColor = 'var(--hhi-sky)'; });
+  ua.addEventListener('dragleave', () => { ua.style.borderColor = 'var(--border)'; });
+  ua.addEventListener('drop', e => {
+    e.preventDefault();
+    ua.style.borderColor = 'var(--border)';
+    handleFiles(e.dataTransfer.files);
+  });
+</script>
+</body>
+</html>
